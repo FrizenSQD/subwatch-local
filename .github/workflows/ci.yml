@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test (Node 24)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build PWA bundle & verify syntax
+        run: node scripts/build.mjs
+
+      - name: Run automated test suite
+        run: node --test tests/*.test.ts
+
+      - name: Verify compiled dist/ ES module entrypoints
+        run: |
+          node --input-type=module -e "
+            import * as core from './dist/core/index.js';
+            import * as charts from './dist/ui/charts.js';
+            const demo = core.createDemoSubscriptions('2026-06-01');
+            const summary = core.computeAnalyticsSummary(demo, core.DEFAULT_PREFERENCES, core.DEFAULT_FX_RATES, '2026-06-01');
+            const ics = core.generateIcsCalendar(demo);
+            if (!ics.includes('BEGIN:VALARM') || summary.activeCount !== demo.length) {
+              process.exit(1);
+            }
+            const svg = charts.renderDonutChartSvg({
+              items: summary.categoryBreakdown,
+              totalMonthly: summary.monthlyTotal,
+              baseCurrency: 'USD',
+              theme: 'dark',
+              selectedCategory: 'ALL'
+            });
+            if (!svg.includes('<svg')) {
+              process.exit(1);
+            }
+            console.log('Verified dist/ ES modules:', { active: summary.activeCount, monthlyUSD: summary.monthlyTotal });
+          "
