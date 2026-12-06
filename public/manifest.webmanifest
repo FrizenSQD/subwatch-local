@@ -1,0 +1,26 @@
+{
+  "name": "SubWatch Local — Privacy-First Subscription Tracker",
+  "short_name": "SubWatch",
+  "description": "Zero-backend local subscription tracker with multi-currency conversion, SVG analytics, billing calendar, and .ics calendar reminder export.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111315",
+  "theme_color": "#111315",
+  "orientation": "any",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
