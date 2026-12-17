@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111315" />
+    <meta
+      name="description"
+      content="SubWatch Local — privacy-first, zero-backend subscription tracker PWA for AI tools, cloud, SaaS, VPN, and streaming with multi-currency FX, SVG analytics, and .ics calendar reminders."
+    />
+    <title>SubWatch Local — Privacy-First Subscription Ledger</title>
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img
+            src="./icons/icon.svg"
+            alt=""
+            width="32"
+            height="32"
+            class="brand-icon"
+          />
+          <div>
+            <div class="brand-title">SubWatch Local</div>
+            <div class="brand-subtitle">Zero-backend · Stored only in your browser</div>
+          </div>
+        </div>
+
+        <nav class="topbar-controls" aria-label="Workspace actions">
+          <label class="currency-picker" aria-label="Display currency">
+            <span class="sr-only">Display currency</span>
+            <select id="select-base-currency" title="Base display currency"></select>
+          </label>
+          <button type="button" id="btn-open-fx" class="btn-ghost">FX Rates</button>
+          <button type="button" id="btn-load-demo" class="btn-ghost">2026 Demo</button>
+          <button type="button" id="btn-open-export" class="btn-ghost">Export / Import</button>
+          <button type="button" id="btn-theme" class="btn-ghost" aria-label="Toggle theme">
+            Light
+          </button>
+          <button type="button" id="btn-add-sub" class="btn-primary">
+            + Add Plan
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell">
+      <!-- First-run onboarding empty state -->
+      <section id="empty-onboarding" class="onboarding-card" hidden>
+        <div class="onboarding-kicker">100% LOCAL · ZERO TELEMETRY · OFFLINE PWA</div>
+        <h1 class="onboarding-title">Take back control of your 2026 subscription stack.</h1>
+        <p class="onboarding-copy">
+          Track AI tools, cloud servers, developer tools, VPNs, and streaming in one
+          private ledger. Convert across 9 currencies with editable FX rates, spot
+          upcoming renewals before your card is charged, and export RFC 5545
+          <code>.ics</code> reminders straight to Apple Calendar, Google Calendar, or Outlook.
+        </p>
+        <div class="onboarding-actions">
+          <button type="button" id="btn-empty-demo" class="btn-primary btn-lg">
+            Load Realistic 2026 Demo (12 Plans)
+          </button>
+          <button type="button" id="btn-empty-add" class="btn-secondary btn-lg">
+            Add Your First Subscription
+          </button>
+        </div>
+        <div class="onboarding-pillars">
+          <div class="pillar">
+            <strong>Multi-Currency FX</strong>
+            <span>USD, EUR, GBP, RUB, JPY, CAD, AUD, CHF, CNY with editable local rates.</span>
+          </div>
+          <div class="pillar">
+            <strong>90-Day Cashflow &amp; Alerts</strong>
+            <span>Normalize weekly/monthly/quarterly/yearly billing and flag trials or unused tools.</span>
+          </div>
+          <div class="pillar">
+            <strong>Portable Exports</strong>
+            <span>One-click <code>.ics</code> alarms (3 days early), RFC 4180 <code>.csv</code>, and <code>.json</code> backups.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main populated workspace -->
+      <div id="dashboard-workspace" hidden>
+        <!-- KPI Summary Strip -->
+        <section class="kpi-strip" aria-label="Spending summary">
+          <article class="kpi-card">
+            <div class="kpi-label">Monthly Normalized</div>
+            <div id="kpi-monthly-value" class="kpi-value mono-num">$0.00</div>
+            <div id="kpi-monthly-sub" class="kpi-sub">Across active plans</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Annual Projection</div>
+            <div id="kpi-annual-value" class="kpi-value mono-num">$0.00</div>
+            <div id="kpi-annual-sub" class="kpi-sub">12-month run rate</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Due in Next 7 Days</div>
+            <div id="kpi-due7-value" class="kpi-value mono-num">$0.00</div>
+            <div id="kpi-due7-sub" class="kpi-sub">Upcoming charges</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Active Subscriptions</div>
+            <div id="kpi-active-value" class="kpi-value mono-num">0 / 0</div>
+            <div id="kpi-active-sub" class="kpi-sub">Tracked plans</div>
+          </article>
+        </section>
+
+        <!-- Analytics & Cashflow Grid -->
+        <section class="analytics-grid" aria-label="Analytics and forecast">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Spend by Category</h2>
+                <p class="panel-sub">Click a ring arc or bar to filter the ledger</p>
+              </div>
+              <button type="button" id="btn-clear-category" class="btn-ghost btn-xs" hidden>
+                Clear filter
+              </button>
+            </div>
+            <div class="category-layout">
+              <div id="donut-container" class="donut-wrap"></div>
+              <div id="category-bars" class="category-bars"></div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Cashflow Forecast &amp; Signals</h2>
+                <p class="panel-sub">Projected charges over 7, 30, and 90 days</p>
+              </div>
+              <button type="button" id="btn-quick-ics" class="btn-secondary btn-xs">
+                Export .ics Alarms
+              </button>
+            </div>
+            <div id="forecast-chart" class="forecast-wrap"></div>
+            <div class="insights-split">
+              <div class="insight-block">
+                <h3 class="sub-heading">Attention &amp; Alerts</h3>
+                <div id="alerts-list" class="alerts-list"></div>
+              </div>
+              <div class="insight-block">
+                <h3 class="sub-heading">Annual Billing Savings</h3>
+                <div id="savings-panel" class="savings-panel"></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Upcoming Renewals Timeline -->
+        <section class="panel timeline-panel" aria-label="Upcoming renewals timeline">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Upcoming Renewals &amp; Trial Deadlines</h2>
+              <p class="panel-sub">Projected billing schedule in chronological order</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Timeline horizon">
+              <button type="button" class="seg-btn is-active" data-timeline-days="30" aria-pressed="true">
+                30 Days
+              </button>
+              <button type="button" class="seg-btn" data-timeline-days="90" aria-pressed="false">
+                90 Days
+              </button>
+            </div>
+          </div>
+          <div id="timeline-list" class="timeline-list"></div>
+        </section>
+
+        <!-- Subscriptions Table -->
+        <section class="panel ledger-panel" aria-label="Subscriptions ledger">
+          <div class="panel-header ledger-header">
+            <div>
+              <h2 class="panel-title">Subscriptions Ledger</h2>
+              <p id="table-count" class="panel-sub">Showing 0 of 0</p>
+            </div>
+            <div class="filter-bar">
+              <input
+                type="search"
+                id="filter-search"
+                class="search-input"
+                placeholder="Search name, provider, #tag… (press /)"
+                aria-label="Search subscriptions"
+              />
+              <select id="filter-category" aria-label="Filter by category"></select>
+              <select id="filter-status" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="paused">Paused Only</option>
+                <option value="trial">Active Trials</option>
+                <option value="manual">Manual Renewal</option>
+              </select>
+              <select id="filter-cycle" aria-label="Filter by billing cycle"></select>
+              <select id="filter-sort" aria-label="Sort subscriptions">
+                <option value="nextBillingDate:asc">Sort: Next Renewal</option>
+                <option value="monthlyCost:desc">Sort: Highest Cost</option>
+                <option value="monthlyCost:asc">Sort: Lowest Cost</option>
+                <option value="name:asc">Sort: Name (A–Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Category</th>
+                  <th class="num-col">Cost</th>
+                  <th>Next Billing</th>
+                  <th>Status</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="subscriptions-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>SubWatch Local v1.0.0 · Privacy-first offline PWA</span>
+        <span>Shortcuts: <kbd>/</kbd> Search · <kbd>N</kbd> New plan · <kbd>Esc</kbd> Close dialog</span>
+      </div>
+    </footer>
+
+    <!-- Modal: Add / Edit Subscription -->
+    <div id="modal-sub" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-sub-title">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2 id="modal-sub-title" class="modal-title">Add Subscription</h2>
+          <button type="button" class="btn-icon" data-close-modal aria-label="Close modal">×</button>
+        </div>
+        <form id="sub-form" class="modal-body">
+          <div class="form-grid">
+            <label class="field">
+              <span>Service Name *</span>
+              <input type="text" id="field-name" required maxlength="80" placeholder="e.g. Claude Pro" />
+            </label>
+            <label class="field">
+              <span>Provider</span>
+              <input type="text" id="field-provider" maxlength="80" placeholder="e.g. Anthropic" />
+            </label>
+            <label class="field">
+              <span>Category *</span>
+              <select id="field-category" required></select>
+            </label>
+            <label class="field">
+              <span>Price *</span>
+              <input type="number" id="field-price" required min="0" step="0.01" placeholder="20.00" />
+            </label>
+            <label class="field">
+              <span>Currency *</span>
+              <select id="field-currency" required></select>
+            </label>
+            <label class="field">
+              <span>Billing Cycle *</span>
+              <select id="field-cycle" required></select>
+            </label>
+            <label class="field">
+              <span>Next Billing Date *</span>
+              <input type="date" id="field-next-date" required />
+            </label>
+            <label class="field">
+              <span>Trial End Date (optional)</span>
+              <input type="date" id="field-trial-date" />
+            </label>
+          </div>
+
+          <div id="form-cost-preview" class="cost-preview mono-num"></div>
+
+          <label class="field">
+            <span>Tags (comma-separated — use "unused" to trigger cancellation alerts)</span>
+            <input type="text" id="field-tags" placeholder="ai, work, essential" />
+          </label>
+
+          <label class="field">
+            <span>Notes</span>
+            <textarea id="field-notes" rows="2" placeholder="Account email, seat details, cancellation policy…"></textarea>
+          </label>
+
+          <div class="checkbox-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="field-autorenew" checked />
+              <span>Auto-renew enabled</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="field-active" checked />
+              <span>Active subscription</span>
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" data-close-modal>Cancel</button>
+            <button type="submit" id="btn-sub-submit" class="btn-primary">Add Subscription</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: FX Rates Editor -->
+    <div id="modal-fx" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-fx-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-fx-title" class="modal-title">Multi-Currency FX Rates</h2>
+          <button type="button" class="btn-icon" data-close-modal aria-label="Close modal">×</button>
+        </div>
+        <form id="fx-form" class="modal-body">
+          <p class="modal-hint">
+            All rates are stored locally and expressed as units of currency per <strong>1 USD</strong>.
+            No external API requests are made.
+          </p>
+          <div id="fx-rates-grid" class="fx-grid"></div>
+          <div class="modal-footer">
+            <button type="button" id="btn-fx-reset" class="btn-ghost">Reset Defaults</button>
+            <div class="footer-spacer"></div>
+            <button type="button" class="btn-ghost" data-close-modal>Cancel</button>
+            <button type="submit" class="btn-primary">Save Rates</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Export, Import & Preferences -->
+    <div id="modal-transfer" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-transfer-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-transfer-title" class="modal-title">Export, Backup &amp; Alerts</h2>
+          <button type="button" class="btn-icon" data-close-modal aria-label="Close modal">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="transfer-section">
+            <h3 class="sub-heading">Calendar &amp; Alert Preferences</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>.ics Reminder Lead Time (days)</span>
+                <input type="number" id="field-reminder-days" min="0" max="30" value="3" />
+              </label>
+              <label class="field">
+                <span>High-Cost Alert Threshold (monthly)</span>
+                <input type="number" id="field-high-cost" min="1" step="1" value="35" />
+              </label>
+            </div>
+          </div>
+
+          <div class="transfer-section">
+            <h3 class="sub-heading">One-Click Local Exports</h3>
+            <div class="export-buttons">
+              <button type="button" id="btn-export-ics" class="btn-primary">
+                Export .ics Calendar
+              </button>
+              <button type="button" id="btn-export-csv" class="btn-secondary">
+                Export .csv Table
+              </button>
+              <button type="button" id="btn-export-json" class="btn-secondary">
+                Export .json Backup
+              </button>
+            </div>
+            <p class="modal-hint">
+              <code>.ics</code> exports RFC 5545 recurring events with <code>VALARM</code> notifications compatible with Apple Calendar, Google Calendar, and Outlook.
+            </p>
+          </div>
+
+          <div class="transfer-section">
+            <h3 class="sub-heading">Restore or Import</h3>
+            <label class="file-drop">
+              <span>Choose a <strong>.json</strong> backup (replaces state) or <strong>.csv</strong> file (appends rows)</span>
+              <input type="file" id="input-import-file" accept=".json,.csv,application/json,text/csv" />
+            </label>
+            <div id="import-status" class="import-status"></div>
+          </div>
+
+          <div class="transfer-section danger-zone">
+            <div>
+              <strong>Reset Local Browser Storage</strong>
+              <p class="modal-hint">Permanently deletes all subscriptions from this browser.</p>
+            </div>
+            <button type="button" id="btn-wipe-data" class="btn-danger">Clear All Data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
