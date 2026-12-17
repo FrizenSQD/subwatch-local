@@ -369,13 +369,34 @@ export function generateIcsCalendar(
     const summary = `Renewal: ${sub.name} (${formattedPrice}/${shortCycle})`;
     const alarmText = `Upcoming subscription renewal in ${reminderDays} day${reminderDays === 1 ? '' : 's'}: ${sub.name} (${formattedPrice})`;
 
+    const { day: anchorDay } = parseIsoDate(sub.nextBillingDate);
+    const needsClampedRdates =
+      anchorDay >= 29 &&
+      (sub.billingCycle === 'monthly' ||
+        sub.billingCycle === 'quarterly' ||
+        sub.billingCycle === 'yearly');
+
+    let recurrenceLine = `RRULE:${cycleToRrule(sub.billingCycle)}`;
+    if (needsClampedRdates) {
+      const count = sub.billingCycle === 'monthly' ? 24 : sub.billingCycle === 'quarterly' ? 8 : 5;
+      const rdates           = [];
+      for (let step = 1; step <= count; step += 1) {
+        rdates.push(
+          formatIcsDateCompact(
+            advanceBillingDate(sub.nextBillingDate, sub.billingCycle, step, anchorDay),
+          ),
+        );
+      }
+      recurrenceLine = `RDATE;VALUE=DATE:${rdates.join(',')}`;
+    }
+
     lines.push(
       'BEGIN:VEVENT',
       `UID:subwatch-${sanitizeUidPart(sub.id)}@subwatch.local`,
       `DTSTAMP:${dtStamp}`,
       `DTSTART;VALUE=DATE:${startCompact}`,
       `DTEND;VALUE=DATE:${endCompact}`,
-      `RRULE:${cycleToRrule(sub.billingCycle)}`,
+      recurrenceLine,
       `SUMMARY:${escapeIcsText(summary)}`,
       `DESCRIPTION:${escapeIcsText(descriptionParts.join('\n'))}`,
       `CATEGORIES:${escapeIcsText(sub.category)}`,
