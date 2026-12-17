@@ -167,4 +167,32 @@ describe('calendar and RFC 5545 .ics module', () => {
     // Inactive subscription excluded by default
     assert.equal(unfolded.includes('subwatch-paused@subwatch.local'), false);
   });
+
+  it('exports clamped RDATEs for short months when monthly renewal starts on Jan 31', () => {
+    const sub: Subscription = {
+      id: 'month-end-31',
+      name: 'Month End Plan',
+      provider: 'Acme',
+      category: 'productivity',
+      price: 15,
+      currency: 'USD',
+      billingCycle: 'monthly',
+      nextBillingDate: '2027-01-31',
+      autoRenew: true,
+      active: true,
+      tags: [],
+      notes: '',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+
+    const ics = generateIcsCalendar([sub], {
+      dtStampUtc: new Date('2027-01-01T00:00:00Z'),
+    });
+    const unfolded = ics.replace(/\r\n /g, '');
+
+    assert.ok(unfolded.includes('DTSTART;VALUE=DATE:20270131\r\n'));
+    assert.ok(unfolded.includes('RDATE;VALUE=DATE:20270228,20270331,20270430'));
+    assert.equal(unfolded.includes('RRULE:FREQ=MONTHLY'), false);
+  });
 });
